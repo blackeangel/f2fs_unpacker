@@ -90,12 +90,16 @@ private:
     // Number of leading i_addr[] slots used by extra attributes.
     static int extraSlots(const f2fs_inode& inode);
 
-    // Number of trailing i_addr[] slots used by inline xattr data.
-    static int xattrSlots(const f2fs_inode& inode);
+    // Number of trailing i_addr[] slots reserved for inline xattr data. Same rule as
+    // get_inline_xattr_addrs() in f2fs-tools and the kernel: with the flexible_inline_xattr
+    // feature it is i_inline_xattr_size (0 if the inode has none); without the feature
+    // i_inline_xattr_size is not stored and an inode with inline xattr or inline dentries
+    // always reserves DEFAULT_INLINE_XATTR_ADDRS slots.
+    int xattrSlots(const f2fs_inode& inode) const;
 
     // Total data-address slots actually available in i_addr[]:
     //   DEF_ADDRS_PER_INODE - extraSlots - xattrSlots
-    static int addrsPerInode(const f2fs_inode& inode);
+    int addrsPerInode(const f2fs_inode& inode) const;
 
     // Pointer to the first data-address slot (skips extra-attr region).
     static const le32* inodeAddrs(const f2fs_inode& inode);
@@ -103,7 +107,7 @@ private:
     // Pointer & byte-size of inline data region (for F2FS_INLINE_DATA).
     // Skips the extra-attr region AND the 1 reserved slot.
     static const u8*  inlineDataPtr(const f2fs_inode& inode);
-    static u64        inlineDataBytes(const f2fs_inode& inode);
+    u64               inlineDataBytes(const f2fs_inode& inode) const;
 
     // ── Block-address lookup ─────────────────────────────────────────────────
     // Returns the physical block address of logical block index `bidx`

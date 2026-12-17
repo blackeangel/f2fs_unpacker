@@ -38,6 +38,7 @@ static constexpr u32 F2FS_MAX_QUOTAS           = 3;
 static constexpr u32 DEF_ADDRS_PER_INODE       = 923;    // addr slots in f2fs_inode
 static constexpr u32 DEF_NIDS_PER_INODE        = 5;      // NID slots  (dn×2, in×2, din×1)
 static constexpr u32 DEF_INLINE_RESERVED_SIZE  = 1;      // skipped slots before inline data
+static constexpr u32 DEFAULT_INLINE_XATTR_ADDRS = 50;    // inline xattr slots when the inode does not store the size
 
 // direct / indirect node block-address arrays
 static constexpr u32 ADDRS_PER_BLOCK           = 1018;   // = (4096-24)/4  (node minus footer)
@@ -118,6 +119,11 @@ static constexpr u8 F2FS_FT_BLKDEV    = 4;
 static constexpr u8 F2FS_FT_FIFO      = 5;
 static constexpr u8 F2FS_FT_SOCK      = 6;
 static constexpr u8 F2FS_FT_SYMLINK   = 7;
+
+// ────────────────────────────────────────────────────────────────────────────
+// f2fs_super_block.feature bits (only the ones the extractor looks at)
+// ────────────────────────────────────────────────────────────────────────────
+static constexpr u32 F2FS_FEATURE_FLEXIBLE_INLINE_XATTR = 0x0040; // i_inline_xattr_size is valid
 
 // ────────────────────────────────────────────────────────────────────────────
 // Superblock (one copy at byte 1024, second at byte 1024 + 4096)

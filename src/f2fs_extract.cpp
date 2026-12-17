@@ -311,13 +311,19 @@ bool F2FSExtractor::readNode(u32 nid, f2fs_node& out) const
     return (int)(inode.i_extra_isize / sizeof(le32));
 }
 
-/*static*/ int F2FSExtractor::xattrSlots(const f2fs_inode& inode)
+int F2FSExtractor::xattrSlots(const f2fs_inode& inode) const
 {
-    if (!(inode.i_inline & F2FS_INLINE_XATTR)) return 0;
-    return (int)inode.i_inline_xattr_size;
+    // i_inline_xattr_size is only meaningful with the flexible_inline_xattr feature. Reading it
+    // on a filesystem without it gives 0 for an inode that really reserves 50 slots: the
+    // address array then looks 50 slots longer than it is, and inline dentries are cut wrong.
+    if (sb_.feature & F2FS_FEATURE_FLEXIBLE_INLINE_XATTR)
+        return (int)inode.i_inline_xattr_size;
+    if (inode.i_inline & (F2FS_INLINE_XATTR | F2FS_INLINE_DENTS))
+        return (int)DEFAULT_INLINE_XATTR_ADDRS;
+    return 0;
 }
 
-/*static*/ int F2FSExtractor::addrsPerInode(const f2fs_inode& inode)
+int F2FSExtractor::addrsPerInode(const f2fs_inode& inode) const
 {
     return (int)DEF_ADDRS_PER_INODE - extraSlots(inode) - xattrSlots(inode);
 }
@@ -334,7 +340,7 @@ bool F2FSExtractor::readNode(u32 nid, f2fs_node& out) const
     return reinterpret_cast<const u8*>(inode.i_addr + skip);
 }
 
-/*static*/ u64 F2FSExtractor::inlineDataBytes(const f2fs_inode& inode)
+u64 F2FSExtractor::inlineDataBytes(const f2fs_inode& inode) const
 {
     int avail = (int)DEF_ADDRS_PER_INODE
               - extraSlots(inode)
