@@ -49,7 +49,8 @@ f2fs_extract/
 │   ├── main.cpp              CLI entry point
 │   └── win_pread.h/.cpp      pread() shim for Windows/MinGW (POSIX systems don't need it)
 └── test/
-    └── test_compress.cpp     standalone compression round-trip unit test
+    ├── test_compress.cpp     standalone compression round-trip unit test
+    └── roundtrip.sh          tree -> mkfs.f2fs + f2fs_pack -> f2fs_extract -> tree
 ```
 
 ## How dependencies are vendored
@@ -138,6 +139,20 @@ Exercises round-trip compress→decompress for all four algorithms
 (LZO/LZ4/Zstd/LZO-RLE) using the exact same `f2fs_decompress_cluster()`
 function the extractor uses — useful as a smoke test after changing
 compiler/toolchain/library versions.
+
+## Running the round-trip test
+
+```bash
+cmake --build build
+sh test/roundtrip.sh build
+```
+
+Builds a small tree (an 8 MiB file with a hole at the end, files of different
+sizes, symlinks, an empty file, an empty directory), makes an empty image with
+`mkfs.f2fs`, fills it with `f2fs_pack`, unpacks it with `f2fs_extract` and
+compares the result with the tree that went in. Needs `mkfs.f2fs` (package
+`f2fs-tools`); exit code 77 means it is not installed and the test was skipped.
+The Linux CI job runs it on every push.
 
 ## Usage
 

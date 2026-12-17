@@ -2,8 +2,9 @@ name: Build
 
 # Linux + Windows (MinGW cross-compile, no MSYS2) + 4 Android NDK ABIs.
 # Every compression dependency (LZ4/Zstd/LZO) is vendored via FetchContent
-# inside CMakeLists.txt — no apt/pacman packages needed in any job below.
-# All builds are Release + stripped.
+# inside CMakeLists.txt — no apt/pacman packages needed for them in any job
+# below (the Linux job installs f2fs-tools only to make the empty image for
+# the round-trip test). All builds are Release + stripped.
 
 on:
   push:
@@ -26,7 +27,7 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake uuid-dev libselinux1-dev
+          sudo apt-get install -y build-essential cmake uuid-dev libselinux1-dev f2fs-tools
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -40,6 +41,12 @@ jobs:
       - name: Smoke-test f2fs_pack
         run: |
           ./build/f2fs_pack -f . 2>&1 | grep -q "Usage: sload.f2fs"
+
+      # mkfs.f2fs makes an empty image, f2fs_pack fills it, f2fs_extract unpacks
+      # it: the tree that comes out must be the one that went in. Exit 77 (no
+      # mkfs.f2fs) is a failure here on purpose, the package is installed above.
+      - name: Round trip (mkfs.f2fs, f2fs_pack, f2fs_extract)
+        run: sh test/roundtrip.sh build
 
       - name: Verify no dynamic dependency on vendored libs
         run: |
